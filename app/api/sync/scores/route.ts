@@ -1,26 +1,17 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
+import { isAuthorizedCron } from "@/lib/cron-auth";
 import { fetchRollingWindowMatches } from "@/lib/football-api";
 import { syncFixturesAbsoluteOverwrite } from "@/lib/fixture-sync";
 
 /**
- * GET /api/sync/scores?key=SYNC_SECRET
+ * GET /api/sync/scores (Authorization: Bearer SYNC_SECRET)
  *
  * High-frequency sync with a rolling Yesterday/Today/Tomorrow lookback.
  * This catches late score corrections and next-day postponement updates
  * without pulling the full-season feed on every fast sync.
  */
 export async function GET(request: Request) {
-    const { searchParams } = new URL(request.url);
-    const key = searchParams.get("key") || "";
-    const secret = process.env.SYNC_SECRET || "";
-
-    if (!secret || !key || key.length !== secret.length) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const isAuthentic = crypto.timingSafeEqual(Buffer.from(key), Buffer.from(secret));
-    if (!isAuthentic) {
+    if (!isAuthorizedCron(request)) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

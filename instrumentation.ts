@@ -26,8 +26,9 @@ export async function register() {
 async function triggerSync(secret: string) {
     try {
         const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-        const res = await fetch(`${baseUrl}/api/sync/scores?key=${secret}`, {
+        const res = await fetch(`${baseUrl}/api/sync/scores`, {
             cache: "no-store",
+            headers: { Authorization: `Bearer ${secret}` },
         });
         const data = await res.json();
         if (data.updated > 0) {

@@ -361,6 +361,13 @@ export async function savePrediction(
 
     if (!user) return { success: false, error: "Not authenticated" };
 
+    // Server actions can be called with anything, so check the values here too.
+    const isScore = (value: unknown) =>
+        Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 99;
+    if (!Number.isInteger(fixtureId) || !isScore(homeScore) || !isScore(awayScore)) {
+        return { success: false, error: "Scores must be whole numbers from 0 to 99." };
+    }
+
     // ── Rate Limiting Check ──
     const nowMs = Date.now();
     const userRequests = rateLimitMap.get(user.id) ?? [];

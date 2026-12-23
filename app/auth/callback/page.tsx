@@ -36,8 +36,11 @@ export default function AuthCallbackPage() {
                     router.push("/update-password");
                 } else {
                     // Normal login/signup fallback
-                    const next = searchParams.get("next") || "/dashboard";
-                    router.push(next);
+                    // Same-site paths only, so a crafted link cannot send
+                    // someone to another site straight after they log in.
+                    const next = searchParams.get("next") ?? "";
+                    const isLocalPath = /^\/(?![\/\\])[^\\\s]*$/.test(next);
+                    router.push(isLocalPath ? next : "/dashboard");
                 }
             } else {
                 // If there's no session and no hash, they shouldn't be here
