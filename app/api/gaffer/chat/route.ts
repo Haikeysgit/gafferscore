@@ -126,7 +126,8 @@ export async function POST(req: Request) {
         const trimmedMessage = message.slice(0, MAX_MESSAGE_LENGTH);
 
         const matchContext = (Array.isArray(allMatches) ? allMatches : [])
-            .slice(0, MAX_MATCHES)
+            // Oldest first, so the end of the list holds the current matches.
+            .slice(-MAX_MATCHES)
             .map(
                 (m: MatchInput) =>
                     `${m.home} vs ${m.away} (GW${m.gameweek}): ${m.home} ${m.home_win_pct}% | Draw ${m.draw_pct}% | ${m.away} ${m.away_win_pct}% | Top pick: ${m.home} ${m.top_pick_home}-${m.top_pick_away} ${m.away} (${m.top_pick_probability}%) | xG: ${m.xg_home}-${m.xg_away}`,
@@ -143,9 +144,11 @@ export async function POST(req: Request) {
         ];
 
         const completion = await groq.chat.completions.create({
-            model: "llama-3.3-70b-versatile",
+            model: "openai/gpt-oss-120b",
             messages: [{ role: "system", content: GAFFER_SYSTEM_PROMPT }, ...messages],
-            max_tokens: 200,
+            // This model thinks before it answers, and that counts towards the limit.
+            reasoning_effort: "low",
+            max_completion_tokens: 600,
             temperature: 0.7,
         });
 
