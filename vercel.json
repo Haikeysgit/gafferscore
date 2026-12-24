@@ -1,7 +1,7 @@
 {
     "crons": [
         {
-            "path": "/api/sync?key=gafferscore_sync_2026",
+            "path": "/api/sync",
             "schedule": "0 6 * * *"
         }
     ]

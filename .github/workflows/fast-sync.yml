@@ -12,4 +12,4 @@ jobs:
     steps:
       - name: Ping Sync Endpoint
         run: |
-          curl -f -X GET "https://gafferscore.vercel.app/api/sync/scores?key=${{ secrets.SYNC_SECRET }}"
+          curl -f -X GET "https://gafferscore.vercel.app/api/sync/scores"

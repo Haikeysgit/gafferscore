@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Resend } from "resend";
-import crypto from "crypto";
+import { isAuthorizedCron } from "@/lib/cron-auth";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -10,6 +10,11 @@ let lastInvocation = 0;
 const RATE_LIMIT_MS = 60_000;
 
 export async function POST(req: Request) {
+    // ── Auth guard. Runs before the rate limit so strangers cannot use it up ──
+    if (!isAuthorizedCron(req)) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     // ── Rate-limit guard ──
     const now = Date.now();
     if (now - lastInvocation < RATE_LIMIT_MS) {
@@ -19,16 +24,6 @@ export async function POST(req: Request) {
         );
     }
     lastInvocation = now;
-
-    // ── Auth Guard (timing-safe, header-based) ──
-    const authHeader = req.headers.get("authorization") || "";
-    const key = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-    const secret = process.env.SYNC_SECRET || "";
-
-    if (!secret || !key || key.length !== secret.length
-        || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(secret))) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
 
     // ── Shared email template ──
     const emailHtml = `
